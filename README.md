@@ -27,13 +27,15 @@ Consulte [docs/OPERACAO.md](docs/OPERACAO.md) antes de aplicar SQL. Migrações 
 - [Operação, publicação e migrações](docs/OPERACAO.md)
 - [Controles e pendências de segurança](docs/SEGURANCA.md)
 
-## Pagamentos e mapas
+## Pagamentos e localização
 
-O fluxo de Pix ainda é manual e não tem gateway automatizado. A vitrine agora inclui mapa Leaflet com tiles OpenStreetMap e pinos manuais; os locais antigos precisam receber coordenadas no painel do proprietário. Consulte a documentação de arquitetura antes de escolher o gateway; credenciais privadas ficam no backend/Edge Function.
+O fluxo de Pix ainda é manual e não tem gateway automatizado. O cadastro e a edição de estabelecimentos usam endereço e cidade, sem mapa. A vitrine mostra o endereço informado e não abre rotas para outro aplicativo. Consulte a documentação de arquitetura antes de escolher o gateway; credenciais privadas ficam no backend/Edge Function.
 
 ## Aplicativo instalável
 
 O NIGHTlife pode ser instalado como aplicativo no Android pelo site publicado em HTTPS. No Chrome, abra https://danethgamer.github.io/NIGHTlife/, use o menu do navegador e escolha **Instalar app** ou **Adicionar à tela inicial**.
+
+O site inclui título e descrição para mecanismos de busca, um sitemap em https://danethgamer.github.io/NIGHTlife/sitemap.xml e uma indicação desse sitemap em robots.txt. A indexação e a posição nos resultados dependem do Google e podem levar um tempo; não há como garantir que o site apareça imediatamente ao pesquisar apenas “NIGHTlife”.
 
 O manifesto e o registro do service worker usam caminhos relativos para funcionar sob o prefixo /NIGHTlife/ do GitHub Pages e também em uma hospedagem servida na raiz. O modo offline guarda apenas a página inicial, o manifesto e os ícones. As demais páginas são carregadas pela rede; respostas do Supabase, incluindo autenticação, banco, funções e armazenamento, nunca são armazenadas pelo service worker. Login, catálogo de dados, pagamentos, mapas e painéis continuam precisando de conexão.
 

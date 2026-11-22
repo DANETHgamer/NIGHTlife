@@ -6,7 +6,8 @@ const SHELL_URLS = [
   new URL("index.html", SCOPE_URL).href,
   new URL("manifest.webmanifest", SCOPE_URL).href,
   new URL("icons/icon-192.png", SCOPE_URL).href,
-  new URL("icons/icon-512.png", SCOPE_URL).href
+  new URL("icons/icon-512.png", SCOPE_URL).href,
+  new URL("vendor/qrcode-generator.js", SCOPE_URL).href
 ];
 
 self.addEventListener("install", (event) => {
@@ -64,3 +65,4 @@ self.addEventListener("fetch", (event) => {
     })());
   }
 });
+

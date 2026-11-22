@@ -5,6 +5,7 @@
 <title>NIGHTlife | Área do Proprietário</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Oswald:wght@400;600;700&family=Pacifico&display=swap" rel="stylesheet">
 <style>
+.pix-pagamento{margin-top:14px;padding:18px;border:1px solid #5d2932;border-radius:12px;background:#120c0e;text-align:center}.pix-pagamento[hidden]{display:none}.pix-pagamento h3{margin:0 0 12px}.pix-pagamento img{display:block;width:220px;height:220px;max-width:100%;margin:10px auto;padding:8px;background:#fff;border-radius:8px}.pix-pagamento textarea{max-width:640px;font:12px monospace;overflow-wrap:anywhere}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#301017,#080808 60%);color:#eee;font:15px Arial,sans-serif}.top{padding:20px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#100b0d;border-bottom:2px solid #ff1738}.logo{font:800 26px Orbitron,sans-serif}.logo span{font:normal 26px Pacifico,cursive;color:#ff1738}button,a.btn{border:1px solid #ff526b;border-radius:8px;padding:11px 15px;background:linear-gradient(135deg,#ff1738,#a80020);color:white;font-weight:bold;cursor:pointer;text-decoration:none}.secondary{background:#242424!important;border-color:#484848!important}main{max-width:1050px;margin:auto;padding:28px 16px 55px}h1,h2,h3{font-family:Oswald,sans-serif}h1{font-size:32px;margin:0 0 5px}.muted{color:#aaa;line-height:1.6}.panel{background:linear-gradient(145deg,#191919,#101010);border:1px solid #383838;border-radius:13px;padding:20px;margin:18px 0}.panel h2{margin:0 0 12px;border-left:4px solid #ff1738;padding-left:12px}.item{padding:14px 0;border-bottom:1px solid #333}.item:last-child{border:0}.item strong{font:600 20px Oswald}.pix{font-size:18px;font-weight:bold;color:#ff8b9c;overflow-wrap:anywhere;padding:12px;background:#090909;border:1px dashed #63303a;border-radius:8px}.msg{color:#ffb7c1;white-space:pre-wrap;line-height:1.5}.rodape{text-align:center;color:#777;padding:22px;font-size:11px;letter-spacing:2px}#conteudo{display:none}button:disabled{opacity:.5;cursor:wait}input,textarea,select{width:100%;padding:12px;margin:7px 0;border-radius:8px;border:1px solid #444;background:#090909;color:#fff;font:15px Arial}textarea{min-height:85px;resize:vertical}.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.form-grid button{align-self:end}.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.foto{background:#0b0b0b;border:1px solid #333;border-radius:9px;padding:9px}.foto img{width:100%;height:150px;object-fit:cover;border-radius:6px}.foto button,.linha button{margin-top:8px}.linha{padding:12px 0;border-bottom:1px solid #333}.linha:last-child{border:0}.seletor{max-width:600px}.aviso{padding:12px;border-left:3px solid #ff1738;background:#190d10;color:#ddd;border-radius:6px}@media(max-width:520px){.top{align-items:flex-start}.top>div:last-child{display:flex;gap:8px;flex-wrap:wrap}.panel{padding:15px}}
 </style><link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -32,6 +33,16 @@
 <section class="panel"><h2>🔥 Criar promoção</h2><p class="muted">Divulgue ofertas especiais com período de validade. Exemplo: happy hour, dose dupla ou desconto na entrada.</p><form id="formPromocao"><input id="tituloPromocao" maxlength="100" placeholder="Título da promoção" required><textarea id="descricaoPromocao" maxlength="700" placeholder="Descreva a oferta e as condições"></textarea><input id="precoPromocao" maxlength="60" placeholder="Preço ou benefício (opcional)"><div class="form-grid"><label class="muted">Início<input id="inicioPromocao" type="date" required></label><label class="muted">Fim<input id="fimPromocao" type="date" required></label></div><button id="salvarPromocao" type="submit">Publicar promoção</button></form><p id="msgPromocao" class="msg"></p><div id="listaPromocoes"></div></section>
 
 <section class="panel"><h2>Mensalidade e pagamento</h2><p class="muted"><strong>Mensalidade: R$ 9,99 por mês</strong>, após os 30 dias gratuitos. O pagamento é feito manualmente por Pix.</p><p class="muted">Use a chave Pix oficial da plataforma para realizar o pagamento. A chave é definida pelo Administrador Supremo e atualizada automaticamente para todos os proprietários.</p><div id="pix" class="pix">Carregando chave Pix...</div><p class="muted" id="pixMsg"></p></section>
+<div id="pixPagamento" class="pix-pagamento" hidden>
+<h3>Pix da mensalidade — R$ 9,99</h3>
+<img id="pixQrImagem" alt="QR Code Pix da mensalidade">
+<p class="muted">Recebedor: Uelson dos Santos Carvalho • 6C Bank</p>
+<label for="pixCopiaCola">Código Pix copia e cola</label>
+<textarea id="pixCopiaCola" rows="4" readonly aria-label="Código Pix copia e cola"></textarea>
+<button id="copiarPix" type="button">Copiar código Pix</button>
+<p class="muted" id="pixCopiaMsg" role="status"></p>
+<p class="muted">Depois do pagamento, envie o comprovante ao administrador. A renovação da mensalidade continua sendo confirmada manualmente.</p>
+</div>
 </div></main>
 <div class="rodape">NIGHTlife — SUA CIDADE. SUA NOITE. SEU ROLÊ.</div>
 <script>
@@ -45,6 +56,7 @@ window.addEventListener("unhandledrejection",function(e){
  if(s){s.style.display="block";s.textContent="Erro de conexão do painel: "+(r&&r.message?r.message:String(r||"erro desconhecido"));}
 });
 </script>
+<script src="./vendor/qrcode-generator.js"></script>
 <script crossorigin="anonymous" src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js" onerror="document.getElementById('status').textContent='Falha ao carregar a biblioteca Supabase. O endereço externo não respondeu.';"></script>
 <script>
 "use strict";
@@ -226,10 +238,27 @@ el("formPromocao").addEventListener("submit",async e=>{
  el("salvarPromocao").disabled=false;
 });
 async function carregarPix(){
- const area=el("pix"),msg=el("pixMsg");const {data,error}=await db.rpc("nightlife_obter_chave_pix_proprietario");
+ const area=el("pix"),msg=el("pixMsg"),pagamento=el("pixPagamento");const {data,error}=await db.rpc("nightlife_obter_chave_pix_proprietario");
  if(error){area.textContent="Chave Pix indisponível no momento.";msg.textContent="A configuração de acesso à chave Pix precisa estar ativa no Supabase. "+error.message;return}
- area.textContent=data||"A chave Pix ainda não foi cadastrada pelo Administrador Supremo.";
+ const chave=String(data||"").trim();
+ if(!chave){area.textContent="A chave Pix ainda não foi cadastrada pelo Administrador Supremo.";return}
+ area.textContent=chave;
+ try{
+  const campo=(id,valor)=>id+String(valor.length).padStart(2,"0")+valor;
+  const dadosConta=campo("00","br.gov.bcb.pix")+campo("01",chave);
+  const nomeRecebedor="UELSON DOS S. CARVALHO";
+  const cidadeRecebedor="AURELINO LEAL";
+  let payload=campo("00","01")+campo("01","11")+campo("26",dadosConta)+campo("52","0000")+campo("53","986")+campo("54","9.99")+campo("58","BR")+campo("59",nomeRecebedor)+campo("60",cidadeRecebedor)+campo("62",campo("05","***"))+"6304";
+  let crc=0xFFFF;
+  for(let i=0;i<payload.length;i++){crc^=payload.charCodeAt(i)<<8;for(let bit=0;bit<8;bit++)crc=(crc&0x8000)?((crc<<1)^0x1021):(crc<<1);}
+  payload+=((crc&0xFFFF).toString(16).toUpperCase().padStart(4,"0"));
+  const qr=qrcode(0,"M");qr.addData(payload);qr.make();
+  el("pixQrImagem").src=qr.createDataURL(5,12);
+  el("pixCopiaCola").value=payload;
+  pagamento.hidden=false;
+ }catch(erro){msg.textContent="Não foi possível gerar o QR Pix. Use a chave acima e fale com o administrador.";console.error("NIGHTlife: erro ao gerar QR Pix.",erro);}
 }
+el("copiarPix").addEventListener("click",async()=>{const msg=el("pixCopiaMsg");try{await navigator.clipboard.writeText(el("pixCopiaCola").value);msg.textContent="Código Pix copiado.";}catch{msg.textContent="Selecione e copie o código Pix exibido acima.";el("pixCopiaCola").focus();el("pixCopiaCola").select();}});
 el("inicioPromocao").value=dataHoje();el("fimPromocao").value=dataHoje();
 el("sair").addEventListener("click",async()=>{await db.auth.signOut();location.replace("login.html")});
 iniciar().catch(erro=>{
@@ -247,3 +276,4 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 }
 </script>
 </body></html>
+

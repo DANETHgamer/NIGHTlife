@@ -5,7 +5,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#080808">
-<title>NIGHTlife - Eventos</title>
+<meta name="description" content="Veja eventos e festas para curtir na sua cidade com o NIGHTlife. Encontre seu próximo rolê.">
+<link rel="canonical" href="https://danethgamer.github.io/NIGHTlife/eventos.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="NIGHTlife">
+<meta property="og:title" content="Eventos e festas | NIGHTlife">
+<meta property="og:description" content="Encontre eventos e festas na sua cidade com o NIGHTlife.">
+<meta property="og:url" content="https://danethgamer.github.io/NIGHTlife/eventos.html">
+<meta name="twitter:card" content="summary">
+<title>Eventos e festas na sua cidade | NIGHTlife</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -138,6 +147,12 @@ button:disabled {
     margin-top: 25px;
 }
 </style>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 
 <body>
@@ -248,5 +263,13 @@ formulario.addEventListener("submit", async function(e) {
 carregarEstabelecimentos();
 </script>
 
+<script>
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
+      .catch((error) => console.warn("NIGHTlife: não foi possível ativar o modo instalável.", error));
+  });
+}
+</script>
 </body>
 </html>

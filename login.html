@@ -25,6 +25,12 @@ button:disabled{opacity:.6;cursor:wait}
 .botao-recuperar{margin-top:10px;background:transparent;border:1px solid #555;color:#ddd;font-size:14px}.botao-recuperar:hover{border-color:#ff526b;background:#240b11}.voltar{display:block;text-align:center;margin-top:16px;color:#bbb;text-decoration:none}.voltar:hover{color:#ff526b}
 .rodape{text-align:center;color:#777;font-size:10px;letter-spacing:2px;margin-top:22px}
 </style>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
 <main class="painel">
@@ -97,6 +103,14 @@ form.addEventListener("submit",async(event)=>{
     mensagem.textContent="Já existe uma conta conectada neste navegador. Informe o e-mail e a senha da conta que deseja acessar; o NIGHTlife trocará a sessão.";
   }
 })();
+</script>
+<script>
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
+      .catch((error) => console.warn("NIGHTlife: não foi possível ativar o modo instalável.", error));
+  });
+}
 </script>
 </body>
 </html>

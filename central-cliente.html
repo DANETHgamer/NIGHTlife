@@ -28,6 +28,12 @@ h1{font:600 28px Oswald,sans-serif;border-left:4px solid #ff1738;padding-left:13
 footer{text-align:center;padding:24px;color:#888;border-top:1px solid #333;font-size:12px;letter-spacing:2px}
 .menu-flutuante{position:fixed;top:14px;right:16px;z-index:9999}.menu-abrir{width:48px;height:46px;border:1px solid #ff1738;border-radius:9px;background:#111;color:#fff;font-size:27px;cursor:pointer}.menu-links{display:none;position:absolute;right:0;top:54px;width:235px;padding:10px;background:#111;border:1px solid #ff1738;border-radius:12px;box-shadow:0 12px 35px #000}.menu-links.aberto{display:grid;gap:7px}.menu-links a{display:block;padding:12px;border:1px solid #383838;border-radius:8px;color:#eee;text-decoration:none;font-weight:bold;background:#191919}.menu-links a:hover{border-color:#ff1738;color:#ff526b}
 </style>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
 <header><div class="logo">NIGHT<span>life</span></div><p class="slogan">CENTRAL DO CLIENTE</p></header>
@@ -57,6 +63,14 @@ footer{text-align:center;padding:24px;color:#888;border-top:1px solid #333;font-
 const abrir=document.getElementById("menuAbrir"),links=document.getElementById("menuLinks");
 abrir.addEventListener("click",()=>{const ativo=links.classList.toggle("aberto");abrir.setAttribute("aria-expanded",String(ativo));});
 document.addEventListener("click",e=>{if(!e.target.closest(".menu-flutuante")){links.classList.remove("aberto");abrir.setAttribute("aria-expanded","false");}});
+</script>
+<script>
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
+      .catch((error) => console.warn("NIGHTlife: não foi possível ativar o modo instalável.", error));
+  });
+}
 </script>
 </body>
 </html>

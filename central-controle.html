@@ -14,6 +14,12 @@ button,a.btn{border:1px solid #ff526b;border-radius:8px;padding:11px 15px;backgr
 main{max-width:1100px;margin:auto;padding:24px 16px 50px}h1,h2,h3{font-family:Oswald,sans-serif}h1{font-size:30px;margin:0 0 6px}h2{border-left:4px solid #ff1738;padding-left:12px}.sub{color:#aaa;margin-top:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:20px 0}.card{background:#151515;border:1px solid #383838;border-top:2px solid #ff1738;border-radius:12px;padding:18px;margin:16px 0;box-shadow:0 8px 24px #0008}.numero{font:800 32px Orbitron,sans-serif;color:#ff526b}.muted{color:#aaa}.linha{padding:14px 0;border-bottom:1px solid #333;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}.linha:last-child{border-bottom:0}.linha strong{display:block;font-size:17px}.tag{color:#ff7184;font-weight:bold}.aviso{padding:13px;border-left:3px solid #ff1738;background:#211216;border-radius:7px;line-height:1.5}#conteudo{display:none}#mensagem{overflow-wrap:anywhere;color:#ffb7c1}.acoes{display:flex;gap:8px;flex-wrap:wrap}.sec{background:#292929;border-color:#555}.rodape{text-align:center;color:#777;font-size:12px;padding:25px}
 </style>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
 <header><div class="logo">NIGHT<span>life</span></div><div class="acoes"><a class="btn sec" href="index.html">Área do cliente</a><button id="sair" class="sec">Sair</button></div></header>
@@ -73,5 +79,13 @@ async function carregar(){
 }
 el("sair").addEventListener("click",async()=>{await db.auth.signOut();location.href="login.html";});
 iniciar();
+</script>
+<script>
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
+      .catch((error) => console.warn("NIGHTlife: não foi possível ativar o modo instalável.", error));
+  });
+}
 </script>
 </body></html>

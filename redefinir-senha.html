@@ -15,7 +15,13 @@ label{display:block;margin:14px 0 6px;color:#ccc;font:600 14px Oswald,sans-serif
 input{width:100%;padding:14px;border:1px solid #555;border-radius:8px;background:#090909;color:#fff;font-size:16px}
 button{width:100%;padding:14px;margin-top:18px;border:1px solid #ff526b;border-radius:8px;background:linear-gradient(135deg,#ff1738,#a80020);color:#fff;font-size:16px;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.6;cursor:wait}#mensagem{min-height:42px;color:#ffb7c1;overflow-wrap:anywhere}.voltar{display:block;text-align:center;margin-top:12px;color:#bbb;text-decoration:none}
-</style></head><body><main>
+</style><link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head><body><main>
 <div class="logo">NIGHT<span>life</span></div><div class="slogan">A noite começa aqui</div>
 <h1>Crie uma nova senha</h1><p>Escolha uma senha segura para voltar à sua conta.</p>
 <form id="formSenha">
@@ -30,4 +36,12 @@ const db=window.supabase.createClient("https://crmfxxsrhdncvaaxezvz.supabase.co"
 const form=document.getElementById("formSenha"),botao=document.getElementById("salvar"),mensagem=document.getElementById("mensagem");
 (async()=>{const {data,error}=await db.auth.getSession();if(error||!data.session){mensagem.textContent="Link inválido ou expirado. Volte ao login e solicite uma nova recuperação.";botao.disabled=true;return;}mensagem.textContent="Link validado. Informe sua nova senha.";})();
 form.addEventListener("submit",async e=>{e.preventDefault();const senha=document.getElementById("senha").value,confirmar=document.getElementById("confirmar").value;if(senha.length<8){mensagem.textContent="A senha precisa ter pelo menos 8 caracteres.";return;}if(senha!==confirmar){mensagem.textContent="As senhas não coincidem.";return;}botao.disabled=true;mensagem.textContent="Atualizando sua senha...";const {error}=await db.auth.updateUser({password:senha});if(error){mensagem.textContent="Não foi possível atualizar a senha: "+error.message;botao.disabled=false;return;}mensagem.textContent="Senha atualizada! Você já pode entrar com a nova senha.";form.reset();botao.textContent="Senha salva";});
-</script></body></html>
+</script><script>
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
+      .catch((error) => console.warn("NIGHTlife: não foi possível ativar o modo instalável.", error));
+  });
+}
+</script>
+</body></html>

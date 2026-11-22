@@ -680,34 +680,34 @@ function avaliarFuncionamento(horario) {
     if (!horario) return null;
     const texto = String(horario).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     if (/geralmente|demais dias|conforme programacao|horario pode mudar|confirme antes/i.test(texto)) return null;
-    const nomesDias = { seg: 0, segunda: 0, ter: 1, terca: 1, qua: 2, quarta: 2, qui: 3, quinta: 3, sex: 4, sexta: 4, sab: 5, sabado: 5, dom: 6, domingo: 6 };
+    const nomesDias = { seg: 0, segunda: 0, ter: 1, terca: 1, qua: 2, quarta: 2, qui: 3, quinta: 3, sex: 4, sexta: 4, sab: 5, sabado: 5, dom: 6, domingo: 6, domingos: 6, domigo: 6 };
     const agenda = Array.from({ length: 7 }, () => []);
     const segmentos = texto.split(/[;\n]+/);
-    const regexDia = /\b(segunda|seg|terca|ter|quarta|qua|quinta|qui|sexta|sex|sabado|sab|domingo|dom)\b/g;
-    const regexHora = /\b([01]?\d|2[0-3]):([0-5]\d)\s*(?:–|—|-)\s*([01]?\d|2[0-3]):([0-5]\d)\b/g;
+    const regexDia = /\b(segunda|seg|terca|ter|quarta|qua|quinta|qui|sexta|sex|sabado|sab|domingos?|domigo|dom)\b/g;
+    const regexHora = /\b([01]?\d|2[0-3])(?::([0-5]\d)|h([0-5]\d)?)?\s*(?:as|a|–|—|-)\s*([01]?\d|2[0-3])(?::([0-5]\d)|h([0-5]\d)?)?\b/g;
     let encontrouHorario = false;
     for (const segmento of segmentos) {
-        const doisPontos = segmento.indexOf(":");
-        if (doisPontos < 0) continue;
-        const cabecalho = segmento.slice(0, doisPontos);
+        regexHora.lastIndex = 0;
+        const primeiraFaixa = regexHora.exec(segmento);
+        if (!primeiraFaixa) continue;
+        const cabecalho = segmento.slice(0, primeiraFaixa.index);
         const ocorrencias = [...cabecalho.matchAll(regexDia)].map(match => nomesDias[match[1]]);
         const dias = [];
         if (/\btodos os dias\b|\bdiariamente\b/.test(cabecalho)) {
             dias.push(0, 1, 2, 3, 4, 5, 6);
         } else if (!ocorrencias.length) {
             continue;
-        } else if (/\s+a\s|[-–—]/.test(cabecalho) && ocorrencias.length >= 2) {
+        } else if (/\b(?:a|ao|aos|ate)\b|[-–—]/.test(cabecalho) && ocorrencias.length >= 2) {
             const inicio = ocorrencias[0], fim = ocorrencias[ocorrencias.length - 1];
             for (let dia = inicio; dia <= fim; dia++) dias.push(dia);
         } else {
             dias.push(...new Set(ocorrencias));
         }
-        regexHora.lastIndex = 0;
-        const detalhes = segmento.slice(doisPontos + 1);
+        regexHora.lastIndex = primeiraFaixa.index;
         let faixa;
-        while ((faixa = regexHora.exec(detalhes)) !== null) {
-            const abre = Number(faixa[1]) * 60 + Number(faixa[2]);
-            const fecha = Number(faixa[3]) * 60 + Number(faixa[4]);
+        while ((faixa = regexHora.exec(segmento)) !== null) {
+            const abre = Number(faixa[1]) * 60 + Number(faixa[2] || faixa[3] || 0);
+            const fecha = Number(faixa[4]) * 60 + Number(faixa[5] || faixa[6] || 0);
             if (abre === fecha) continue;
             encontrouHorario = true;
             dias.forEach(dia => agenda[dia].push({ abre, fecha }));

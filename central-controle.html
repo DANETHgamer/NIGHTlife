@@ -42,7 +42,7 @@ main{max-width:1100px;margin:auto;padding:24px 16px 50px}h1,h2,h3{font-family:Os
 <form id="formGratuito">
 <label for="gNome">Nome do estabelecimento</label><input id="gNome" maxlength="120" required>
 <label for="gTipo">Categoria (somente locais apropriados para todas as idades)</label><select id="gTipo" required><option value="">Selecione</option><option>Restaurante familiar</option><option>Cafeteria</option><option>Lanchonete</option><option>Sorveteria</option><option>Padaria</option><option>Parque</option><option>Museu</option><option>Centro cultural</option><option>Shopping</option><option>Livraria</option><option>Centro esportivo</option><option>Praça</option></select>
-<div class="grid"><div><label for="gCidade">Cidade</label><input id="gCidade" maxlength="100" required></div><div><label for="gTelefone">Telefone</label><input id="gTelefone" maxlength="40" placeholder="(47) 99999-9999"></div></div>
+<div class="grid"><div><label for="gCidade">Cidade</label><input id="gCidade" maxlength="100" required></div><div><label for="gTelefone">Telefone</label><input id="gTelefone" maxlength="40" placeholder="(47) 99999-9999"></div><div><label for="gWhatsapp">WhatsApp</label><input id="gWhatsapp" maxlength="40" placeholder="(47) 99999-9999"></div></div>
 <div class="grid"><div><label for="gRua">Nome da rua / avenida</label><input id="gRua" maxlength="180" placeholder="Ex.: Rua das Flores" required></div><div><label for="gNumero">Número do local</label><input id="gNumero" maxlength="20" placeholder="Ex.: 123 ou S/N" required></div></div>
 <label for="gCep">CEP</label><input id="gCep" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="00000-000" required>
 <div class="muted" style="margin:8px 0">A cidade informada acima completa o endereço.</div>
@@ -92,7 +92,7 @@ async function carregarCadastrosGratuitos(){
  for(const item of itens){
   const linha=document.createElement("div");linha.className="linha";const info=document.createElement("div");
   const nome=document.createElement("strong");nome.textContent=item.nome;
-  const detalhe=document.createElement("p");detalhe.className="muted";detalhe.textContent=[item.tipo,item.cidade,item.estado,item.endereco,item.telefone].filter(Boolean).join(" • ");
+  const detalhe=document.createElement("p");detalhe.className="muted";detalhe.textContent=[item.tipo,item.cidade,item.estado,item.endereco,"Telefone: "+(item.telefone||"Não informado"),"WhatsApp: "+(item.whatsapp||"Não informado")].filter(Boolean).join(" • ");
   const fotos=document.createElement("p");fotos.className="muted";fotos.textContent=(item.total_fotos||0)+" de 6 fotos";info.append(nome,detalhe,fotos);
   const excluir=document.createElement("button");excluir.className="sec";excluir.type="button";excluir.textContent="Excluir e liberar vaga";
   excluir.addEventListener("click",async()=>{
@@ -138,7 +138,7 @@ el("formGratuito").addEventListener("submit",async ev=>{
  const cep=el("gCep").value.trim();
  const endereco=[el("gRua").value.trim(),el("gNumero").value.trim(),"CEP "+cep].join(", ");
  const btn=el("salvarGratuito");btn.disabled=true;mensagemGratuito("Cadastrando...");
- const res=await db.rpc("nightlife_criar_estabelecimento_regional_gratuito",{p_nome:el("gNome").value.trim(),p_tipo:el("gTipo").value,p_endereco:endereco,p_telefone:el("gTelefone").value.trim()||null,p_horario:el("gHorario").value.trim()||null,p_cidade:el("gCidade").value.trim(),p_latitude:localizacaoGratuito?localizacaoGratuito.latitude:null,p_longitude:localizacaoGratuito?localizacaoGratuito.longitude:null});
+ const res=await db.rpc("nightlife_criar_estabelecimento_regional_gratuito",{p_nome:el("gNome").value.trim(),p_tipo:el("gTipo").value,p_endereco:endereco,p_telefone:el("gTelefone").value.trim()||null,p_whatsapp:el("gWhatsapp").value.trim()||null,p_horario:el("gHorario").value.trim()||null,p_cidade:el("gCidade").value.trim(),p_latitude:localizacaoGratuito?localizacaoGratuito.latitude:null,p_longitude:localizacaoGratuito?localizacaoGratuito.longitude:null});
  if(res.error){mensagemGratuito(res.error.message);btn.disabled=false;return;}
  const id=res.data;let falhas=[];
  for(const file of files){const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";const path=usuarioAutenticadoId+"/"+id+"/"+crypto.randomUUID()+"."+ext;

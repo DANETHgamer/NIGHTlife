@@ -103,31 +103,33 @@ CREATE OR REPLACE FUNCTION public.nightlife_alterar_status_estabelecimento_regio
  p_estabelecimento_id uuid,p_ativo boolean
 ) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $function$
-DECLARE v_estado text;v_regional boolean;v_total integer;
+DECLARE v_estado text;v_regional boolean;v_dono uuid;v_total integer;
 BEGIN
  IF NOT public.nightlife_admin_regional_tem_acesso(p_estabelecimento_id) THEN
   RAISE EXCEPTION 'Você só pode administrar estabelecimentos da sua região.';
  END IF;
- SELECT upper(trim(e.estado)),e.cadastro_regional_gratuito
- INTO v_estado,v_regional
+ SELECT upper(trim(e.estado)),e.cadastro_regional_gratuito,e.usuario_id
+ INTO v_estado,v_regional,v_dono
  FROM public.estabelecimentos e
  WHERE e.id=p_estabelecimento_id
  FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Estabelecimento não encontrado.'; END IF;
 
+ -- A quota é vinculada ao criador, mesmo quando outro administrador regional opera a região.
  IF p_ativo IS TRUE AND v_regional IS TRUE THEN
+  IF v_dono IS NULL THEN RAISE EXCEPTION 'O cadastro gratuito não possui administrador responsável.'; END IF;
   PERFORM 1 FROM public.nightlife_admins_regionais a
-  WHERE a.usuario_id=auth.uid() AND a.ativo IS TRUE
+  WHERE a.usuario_id=v_dono AND a.ativo IS TRUE
     AND upper(trim(a.estado))=v_estado
   FOR UPDATE;
-  IF NOT FOUND THEN RAISE EXCEPTION 'Acesso regional não autorizado.'; END IF;
+  IF NOT FOUND THEN RAISE EXCEPTION 'O administrador responsável pelo cadastro não possui acesso regional ativo.'; END IF;
 
   SELECT count(*) INTO v_total FROM public.estabelecimentos e
-  WHERE e.usuario_id=auth.uid() AND upper(trim(e.estado))=v_estado
+  WHERE e.usuario_id=v_dono AND upper(trim(e.estado))=v_estado
     AND e.cadastro_regional_gratuito IS TRUE AND e.ativo IS TRUE
     AND e.id<>p_estabelecimento_id;
   IF v_total>=25 THEN
-   RAISE EXCEPTION 'Limite de 25 cadastros gratuitos ativos. Desative ou exclua outro cadastro antes de reativar.';
+   RAISE EXCEPTION 'Limite de 25 cadastros gratuitos ativos para o administrador responsável. Desative ou exclua outro cadastro antes de reativar.';
   END IF;
  END IF;
  UPDATE public.estabelecimentos SET ativo=p_ativo WHERE id=p_estabelecimento_id;

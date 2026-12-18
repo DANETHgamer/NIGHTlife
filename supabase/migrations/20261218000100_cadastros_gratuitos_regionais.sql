@@ -41,11 +41,12 @@ GRANT SELECT ON public.estabelecimentos_publicos TO anon,authenticated;
 
 CREATE OR REPLACE FUNCTION public.nightlife_criar_estabelecimento_regional_gratuito(
  p_nome text,p_tipo text,p_endereco text,p_telefone text,p_horario text,p_cidade text,p_latitude numeric DEFAULT NULL,p_longitude numeric DEFAULT NULL
-) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $$
 DECLARE v_estado text;v_cidades text[];v_total integer;v_id uuid;
 BEGIN
+ PERFORM 1 FROM public.nightlife_admins_regionais a WHERE a.usuario_id=auth.uid() AND a.ativo IS TRUE FOR UPDATE;
  SELECT upper(trim(a.estado)),coalesce(a.cidades,'{}'::text[]) INTO v_estado,v_cidades
- FROM public.nightlife_admins_regionais a WHERE a.usuario_id=auth.uid() AND a.ativo IS TRUE LIMIT 1 FOR UPDATE;
+ FROM public.nightlife_admins_regionais a WHERE a.usuario_id=auth.uid() AND a.ativo IS TRUE LIMIT 1;
  IF v_estado IS NULL THEN RAISE EXCEPTION 'Acesso regional não autorizado.'; END IF;
  IF p_nome IS NULL OR length(trim(p_nome))<2 OR length(trim(p_nome))>120 THEN RAISE EXCEPTION 'Informe um nome válido.'; END IF;
  IF p_endereco IS NULL OR length(trim(p_endereco))<5 THEN RAISE EXCEPTION 'Informe o endereço completo.'; END IF;
@@ -64,7 +65,7 @@ END;$$;
 
 CREATE OR REPLACE FUNCTION public.nightlife_listar_cadastros_gratuitos_regionais()
 RETURNS TABLE(id uuid,nome text,tipo text,endereco text,telefone text,horario_funcionamento text,cidade text,estado text,total_fotos bigint)
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=public AS $$
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,public AS $$
 BEGIN
  IF NOT EXISTS(SELECT 1 FROM public.nightlife_admins_regionais a WHERE a.usuario_id=auth.uid() AND a.ativo IS TRUE) THEN RAISE EXCEPTION 'Acesso regional não autorizado.'; END IF;
  RETURN QUERY SELECT e.id,e.nome::text,e.tipo::text,e.endereco::text,e.telefone::text,e.horario_funcionamento::text,e.cidade::text,trim(e.estado)::text,count(f.id)
@@ -74,7 +75,7 @@ BEGIN
 END;$$;
 
 CREATE OR REPLACE FUNCTION public.nightlife_excluir_cadastro_gratuito_regional(p_estabelecimento_id uuid)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $$
 BEGIN
  UPDATE public.estabelecimentos SET ativo=false,visivel_publico=false,cadastro_regional_gratuito=false
  WHERE id=p_estabelecimento_id AND usuario_id=auth.uid() AND cadastro_regional_gratuito IS TRUE;
@@ -82,7 +83,7 @@ BEGIN
 END;$$;
 
 CREATE OR REPLACE FUNCTION public.nightlife_limitar_fotos_cadastro_gratuito()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $$
 DECLARE v_total integer;
 BEGIN
  PERFORM 1 FROM public.estabelecimentos e WHERE e.id=NEW.estabelecimento_id FOR UPDATE;
@@ -95,9 +96,49 @@ END;$$;
 DROP TRIGGER IF EXISTS nightlife_limite_fotos_cadastro_gratuito ON public.fotos_estabelecimentos_nightlife;
 CREATE TRIGGER nightlife_limite_fotos_cadastro_gratuito BEFORE INSERT ON public.fotos_estabelecimentos_nightlife FOR EACH ROW EXECUTE FUNCTION public.nightlife_limitar_fotos_cadastro_gratuito();
 
+
+-- Reativação de cadastro gratuito também respeita o limite de 25.
+-- O bloqueio da linha do administrador serializa criação e reativação concorrentes.
+CREATE OR REPLACE FUNCTION public.nightlife_alterar_status_estabelecimento_regional(
+ p_estabelecimento_id uuid,p_ativo boolean
+) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $
+DECLARE v_estado text;v_regional boolean;v_total integer;
+BEGIN
+ IF NOT public.nightlife_admin_regional_tem_acesso(p_estabelecimento_id) THEN
+  RAISE EXCEPTION 'Você só pode administrar estabelecimentos da sua região.';
+ END IF;
+ SELECT upper(trim(e.estado)),e.cadastro_regional_gratuito
+ INTO v_estado,v_regional
+ FROM public.estabelecimentos e
+ WHERE e.id=p_estabelecimento_id
+ FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Estabelecimento não encontrado.'; END IF;
+
+ IF p_ativo IS TRUE AND v_regional IS TRUE THEN
+  PERFORM 1 FROM public.nightlife_admins_regionais a
+  WHERE a.usuario_id=auth.uid() AND a.ativo IS TRUE
+    AND upper(trim(a.estado))=v_estado
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Acesso regional não autorizado.'; END IF;
+
+  SELECT count(*) INTO v_total FROM public.estabelecimentos e
+  WHERE e.usuario_id=auth.uid() AND upper(trim(e.estado))=v_estado
+    AND e.cadastro_regional_gratuito IS TRUE AND e.ativo IS TRUE
+    AND e.id<>p_estabelecimento_id;
+  IF v_total>=25 THEN
+   RAISE EXCEPTION 'Limite de 25 cadastros gratuitos ativos. Desative ou exclua outro cadastro antes de reativar.';
+  END IF;
+ END IF;
+ UPDATE public.estabelecimentos SET ativo=p_ativo WHERE id=p_estabelecimento_id;
+END;
+$;
+
 REVOKE ALL ON FUNCTION public.nightlife_criar_estabelecimento_regional_gratuito(text,text,text,text,text,text,numeric,numeric) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.nightlife_listar_cadastros_gratuitos_regionais() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.nightlife_excluir_cadastro_gratuito_regional(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.nightlife_criar_estabelecimento_regional_gratuito(text,text,text,text,text,text,numeric,numeric) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.nightlife_listar_cadastros_gratuitos_regionais() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.nightlife_excluir_cadastro_gratuito_regional(uuid) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.nightlife_limitar_fotos_cadastro_gratuito() FROM PUBLIC,anon,authenticated;

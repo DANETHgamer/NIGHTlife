@@ -516,6 +516,7 @@ footer{border-top:1px solid #5a1726;background:#0b0b0b;padding:24px 12px;color:#
             + Cadastrar estabelecimento
         </a>
         <a class="botao" href="login.html">Entrar</a>
+        <button class="botao secundario" id="compartilharNightlife" type="button">↗ Compartilhar NIGHTlife</button>
     </div>
 
     <aside class="instalar-app" aria-labelledby="tituloInstalarApp">
@@ -1397,6 +1398,30 @@ async function carregarEventos() {
         lista.appendChild(card);
     });
 }
+
+async function compartilharNightlife() {
+    const dados = {
+        title: "NIGHTlife",
+        text: "Descubra bares, restaurantes, eventos, festas, lojas e serviços na sua cidade. Acesse o NIGHTlife!",
+        url: "https://danethgamer.github.io/NIGHTlife/"
+    };
+    try {
+        if (navigator.share) {
+            await navigator.share(dados);
+        } else if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(dados.url);
+            alert("Link do NIGHTlife copiado! Agora é só compartilhar.");
+        } else {
+            window.prompt("Copie o endereço do NIGHTlife:", dados.url);
+        }
+    } catch (erro) {
+        if (erro.name !== "AbortError") {
+            console.error("Não foi possível compartilhar o NIGHTlife:", erro);
+            window.prompt("Copie o endereço do NIGHTlife:", dados.url);
+        }
+    }
+}
+document.getElementById("compartilharNightlife")?.addEventListener("click", compartilharNightlife);
 
 async function iniciarPagina() {
     verificarLinkAdministrador();

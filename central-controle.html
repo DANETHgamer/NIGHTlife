@@ -34,6 +34,23 @@ main{max-width:1100px;margin:auto;padding:24px 16px 50px}h1,h2,h3{font-family:Os
 <div class="card"><div class="muted">Ativos</div><div class="numero" id="ativos">—</div></div>
 <div class="card"><div class="muted">Desativados</div><div class="numero" id="inativos">—</div></div>
 </div>
+
+<section class="card" id="cadastros-gratuitos">
+<h2>Cadastros gratuitos da região</h2>
+<p class="muted">Até 25 estabelecimentos gratuitos ativos por administrador regional. Ao excluir um cadastro, a vaga fica disponível para outro. Os cadastros são publicados no catálogo do estado autorizado.</p>
+<div class="grid"><div><div class="muted">Vagas ocupadas</div><div class="numero" id="gratuitosTotal">0 / 25</div></div><div><div class="muted">Vagas disponíveis</div><div class="numero" id="gratuitosDisponiveis">25</div></div></div>
+<form id="formGratuito">
+<label for="gNome">Nome do estabelecimento</label><input id="gNome" maxlength="120" required>
+<label for="gTipo">Categoria (somente locais apropriados para todas as idades)</label><select id="gTipo" required><option value="">Selecione</option><option>Restaurante familiar</option><option>Cafeteria</option><option>Lanchonete</option><option>Sorveteria</option><option>Padaria</option><option>Parque</option><option>Museu</option><option>Centro cultural</option><option>Shopping</option><option>Livraria</option><option>Centro esportivo</option><option>Praça</option></select>
+<div class="grid"><div><label for="gCidade">Cidade</label><input id="gCidade" maxlength="100" required></div><div><label for="gTelefone">Telefone</label><input id="gTelefone" maxlength="40" placeholder="(47) 99999-9999"></div></div>
+<label for="gEndereco">Endereço completo</label><input id="gEndereco" maxlength="250" required>
+<label for="gHorario">Horário de funcionamento</label><input id="gHorario" maxlength="250" placeholder="Ex.: segunda a sábado, 8h às 18h">
+<div class="grid"><div><label for="gLatitude">Latitude (opcional)</label><input id="gLatitude" type="number" min="-90" max="90" step="any"></div><div><label for="gLongitude">Longitude (opcional)</label><input id="gLongitude" type="number" min="-180" max="180" step="any"></div></div>
+<label for="gFotos">Fotos do local (máximo 6, até 5 MB cada)</label><input id="gFotos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+<p class="muted">O estado será definido pela região vinculada à sua conta. As fotos serão exibidas no aplicativo.</p>
+<button id="salvarGratuito" type="submit">Cadastrar e publicar gratuitamente</button><p id="gratuitoMensagem" role="status"></p>
+</form><div id="listaGratuitos"></div>
+</section>
 <div class="card"><h2>Estabelecimentos da região</h2><p id="mensagem">Carregando...</p><div id="lista"></div></div>
 </div>
 </main>
@@ -57,8 +74,56 @@ async function iniciar(){
  if(nivel.nivel==="supremo"){el("tituloAcesso").textContent="Visão nacional — Administrador Supremo";el("escopo").textContent="Visão geral de todos os estados e cidades."; }
  else {el("tituloAcesso").textContent="Administrador regional — "+nivel.estado;el("escopo").textContent="Estado autorizado: "+nivel.estado+(nivel.cidades&&nivel.cidades.length?" | Cidades: "+nivel.cidades.join(", "):" | Todas as cidades do estado");}
  el("conteudo").style.display="block";el("verificando").style.display="none";
- await carregar();
+ await carregar();await carregarCadastrosGratuitos();
 }
+
+function mensagemGratuito(msg){el("gratuitoMensagem").textContent=msg;}
+async function carregarCadastrosGratuitos(){
+ const resposta=await db.rpc("nightlife_listar_cadastros_gratuitos_regionais");
+ if(resposta.error){mensagemGratuito("Não foi possível carregar os cadastros: "+resposta.error.message);return;}
+ const itens=resposta.data||[],total=itens.length;
+ el("gratuitosTotal").textContent=total+" / 25";el("gratuitosDisponiveis").textContent=Math.max(0,25-total);el("salvarGratuito").disabled=total>=25;
+ const area=el("listaGratuitos");area.replaceChildren();
+ if(!itens.length){area.textContent="Nenhum cadastro gratuito publicado nesta região.";return;}
+ for(const item of itens){
+  const linha=document.createElement("div");linha.className="linha";const info=document.createElement("div");
+  const nome=document.createElement("strong");nome.textContent=item.nome;
+  const detalhe=document.createElement("p");detalhe.className="muted";detalhe.textContent=[item.tipo,item.cidade,item.estado,item.endereco,item.telefone].filter(Boolean).join(" • ");
+  const fotos=document.createElement("p");fotos.className="muted";fotos.textContent=(item.total_fotos||0)+" de 6 fotos";info.append(nome,detalhe,fotos);
+  const excluir=document.createElement("button");excluir.className="sec";excluir.type="button";excluir.textContent="Excluir e liberar vaga";
+  excluir.addEventListener("click",async()=>{
+   if(!confirm("Excluir "+item.nome+" do catálogo e liberar esta vaga gratuita?"))return;excluir.disabled=true;
+   const fr=await db.from("fotos_estabelecimentos_nightlife").select("id,caminho").eq("estabelecimento_id",item.id);
+   if(fr.error){alert(fr.error.message);excluir.disabled=false;return;}
+   const paths=(fr.data||[]).map(f=>f.caminho);
+   if(paths.length){const rm=await db.storage.from("nightlife-estabelecimentos").remove(paths);if(rm.error){alert(rm.error.message);excluir.disabled=false;return;}}
+   if(fr.data?.length){const df=await db.from("fotos_estabelecimentos_nightlife").delete().eq("estabelecimento_id",item.id);if(df.error){alert(df.error.message);excluir.disabled=false;return;}}
+   const del=await db.rpc("nightlife_excluir_cadastro_gratuito_regional",{p_estabelecimento_id:item.id});
+   if(del.error){alert(del.error.message);excluir.disabled=false;return;}
+   mensagemGratuito("Cadastro removido do catálogo. A vaga gratuita está disponível.");await carregarCadastrosGratuitos();await carregar();
+  });linha.append(info,excluir);area.append(linha);
+ }
+}
+el("formGratuito").addEventListener("submit",async ev=>{
+ ev.preventDefault();const files=Array.from(el("gFotos").files||[]);
+ if(files.length>6){mensagemGratuito("Escolha no máximo 6 fotos.");return;}
+ if(files.some(f=>!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>5*1024*1024)){mensagemGratuito("Cada foto deve ser JPG, PNG ou WEBP e ter até 5 MB.");return;}
+ const lat=el("gLatitude").value.trim(),lon=el("gLongitude").value.trim();
+ if(Boolean(lat)!==Boolean(lon)){mensagemGratuito("Informe latitude e longitude juntas, ou deixe as duas vazias.");return;}
+ const btn=el("salvarGratuito");btn.disabled=true;mensagemGratuito("Cadastrando...");
+ const res=await db.rpc("nightlife_criar_estabelecimento_regional_gratuito",{p_nome:el("gNome").value.trim(),p_tipo:el("gTipo").value,p_endereco:el("gEndereco").value.trim(),p_telefone:el("gTelefone").value.trim()||null,p_horario:el("gHorario").value.trim()||null,p_cidade:el("gCidade").value.trim(),p_latitude:lat?Number(lat):null,p_longitude:lon?Number(lon):null});
+ if(res.error){mensagemGratuito(res.error.message);btn.disabled=false;return;}
+ const id=res.data;let falhas=[];
+ for(const file of files){const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";const path=id+"/"+crypto.randomUUID()+"."+ext;
+  const up=await db.storage.from("nightlife-estabelecimentos").upload(path,file,{contentType:file.type,upsert:false});
+  if(up.error){falhas.push(file.name+": "+up.error.message);continue;}
+  const reg=await db.from("fotos_estabelecimentos_nightlife").insert({estabelecimento_id:id,caminho:path,legenda:null});
+  if(reg.error){await db.storage.from("nightlife-estabelecimentos").remove([path]);falhas.push(file.name+": "+reg.error.message);}
+ }
+ el("formGratuito").reset();mensagemGratuito(falhas.length?"Cadastro publicado; falha em algumas fotos: "+falhas.join(" | "):"Estabelecimento publicado gratuitamente no catálogo regional.");
+ await carregarCadastrosGratuitos();await carregar();
+});
+
 async function carregar(){
  const resumo=await db.rpc("nightlife_resumo_central_controle");
  if(resumo.error){el("mensagem").textContent=resumo.error.message;return;}

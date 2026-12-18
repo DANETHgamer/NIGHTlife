@@ -35,13 +35,13 @@ CREATE OR REPLACE FUNCTION public.nightlife_criar_estabelecimento_regional_gratu
 DECLARE v_estado text;v_cidades text[];v_total integer;v_id uuid;
 BEGIN
  SELECT upper(trim(a.estado)),coalesce(a.cidades,'{}'::text[]) INTO v_estado,v_cidades
- FROM public.nightlife_admins_regionais a WHERE a.usuario_id=auth.uid() AND a.ativo IS TRUE LIMIT 1;
+ FROM public.nightlife_admins_regionais a WHERE a.usuario_id=auth.uid() AND a.ativo IS TRUE LIMIT 1 FOR UPDATE;
  IF v_estado IS NULL THEN RAISE EXCEPTION 'Acesso regional não autorizado.'; END IF;
  IF p_nome IS NULL OR length(trim(p_nome))<2 OR length(trim(p_nome))>120 THEN RAISE EXCEPTION 'Informe um nome válido.'; END IF;
  IF p_endereco IS NULL OR length(trim(p_endereco))<5 THEN RAISE EXCEPTION 'Informe o endereço completo.'; END IF;
  IF p_cidade IS NULL OR length(trim(p_cidade))<2 THEN RAISE EXCEPTION 'Informe a cidade.'; END IF;
  IF cardinality(v_cidades)>0 AND NOT EXISTS(SELECT 1 FROM unnest(v_cidades) c WHERE lower(trim(c))=lower(trim(p_cidade))) THEN RAISE EXCEPTION 'Cidade fora da sua autorização regional.'; END IF;
- IF p_tipo NOT IN ('Restaurante familiar','Cafeteria','Lanchonete','Sorveteria','Padaria','Parque','Museu','Centro cultural','Shopping','Livraria','Centro esportivo','Praça') THEN RAISE EXCEPTION 'Categoria não permitida para o catálogo de todas as idades.'; END IF;
+ IF p_tipo IS NULL OR p_tipo NOT IN ('Restaurante familiar','Cafeteria','Lanchonete','Sorveteria','Padaria','Parque','Museu','Centro cultural','Shopping','Livraria','Centro esportivo','Praça') THEN RAISE EXCEPTION 'Categoria não permitida para o catálogo de todas as idades.'; END IF;
  IF (p_latitude IS NULL) <> (p_longitude IS NULL) THEN RAISE EXCEPTION 'Latitude e longitude devem ser informadas juntas.'; END IF;
  SELECT count(*) INTO v_total FROM public.estabelecimentos WHERE usuario_id=auth.uid() AND estado=v_estado AND cadastro_regional_gratuito IS TRUE AND ativo IS TRUE;
  IF v_total>=25 THEN RAISE EXCEPTION 'Limite de 25 cadastros gratuitos ativos. Exclua um para liberar uma vaga.'; END IF;
@@ -74,6 +74,7 @@ CREATE OR REPLACE FUNCTION public.nightlife_limitar_fotos_cadastro_gratuito()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE v_total integer;
 BEGIN
+ PERFORM 1 FROM public.estabelecimentos e WHERE e.id=NEW.estabelecimento_id FOR UPDATE;
  IF EXISTS(SELECT 1 FROM public.estabelecimentos e WHERE e.id=NEW.estabelecimento_id AND e.cadastro_regional_gratuito IS TRUE) THEN
   SELECT count(*) INTO v_total FROM public.fotos_estabelecimentos_nightlife f WHERE f.estabelecimento_id=NEW.estabelecimento_id;
   IF v_total>=6 THEN RAISE EXCEPTION 'Cada cadastro gratuito pode ter no máximo 6 fotos.'; END IF;

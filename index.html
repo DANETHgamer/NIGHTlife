@@ -459,7 +459,7 @@ footer p {
     .lista { grid-template-columns: 1fr; }
 }
 .menu-flutuante{position:fixed;top:14px;right:16px;z-index:9999}.menu-abrir{width:48px;height:46px;border:1px solid #ff1738;border-radius:9px;background:#111;color:#fff;font-size:27px;cursor:pointer}.menu-links{display:none;position:absolute;right:0;top:54px;width:235px;padding:10px;background:#111;border:1px solid #ff1738;border-radius:12px;box-shadow:0 12px 35px #000}.menu-links.aberto{display:grid;gap:7px}.menu-links a{display:block;padding:12px;border:1px solid #383838;border-radius:8px;color:#eee;text-decoration:none;font-weight:bold;background:#191919}.menu-links a:hover{border-color:#ff1738;color:#ff526b}.menu-links .menu-admin[hidden]{display:none}
-.busca-cidades{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:0 0 18px;padding:16px;background:#151515;border:1px solid #383838;border-radius:12px}.busca-cidades label{display:block;color:#bbb;font-size:13px;margin-bottom:5px}.busca-cidades input,.busca-cidades select{width:100%;padding:12px;border:1px solid #444;border-radius:7px;background:#090909;color:#fff}.busca-cidades button{align-self:end;padding:12px;border:1px solid #ff1738;border-radius:7px;background:linear-gradient(135deg,#ff1738,#a90020);color:#fff;font-weight:bold;cursor:pointer}.cidade-destaque{color:#ff7184;font-size:13px;margin:0 0 12px}@media(max-width:500px){.busca-cidades{grid-template-columns:1fr}}
+.busca-cidades{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:0 0 18px;padding:16px;background:#151515;border:1px solid #383838;border-radius:12px}.busca-cidades label{display:block;color:#bbb;font-size:13px;margin-bottom:5px}.busca-cidades input,.busca-cidades select{width:100%;padding:12px;border:1px solid #444;border-radius:7px;background:#090909;color:#fff}.busca-cidades button{align-self:end;padding:12px;border:1px solid #ff1738;border-radius:7px;background:linear-gradient(135deg,#ff1738,#a90020);color:#fff;font-weight:bold;cursor:pointer}.cidade-destaque{color:#ff7184;font-size:13px;margin:0 0 12px}.tag-gratuito-regional{display:inline-block;margin-left:6px;padding:4px 7px;border:1px solid #287d4b;border-radius:6px;color:#9be8b7;font:700 11px Arial,sans-serif;vertical-align:middle}@media(max-width:500px){.busca-cidades{grid-template-columns:1fr}}
 
 .acessos-plataforma{margin:42px 0 8px;padding:22px;background:linear-gradient(145deg,#171717,#0d0d0d);border:1px solid #3b3b3b;border-radius:14px}
 .acessos-plataforma>p{color:#aaa;line-height:1.6}
@@ -536,7 +536,7 @@ footer{border-top:1px solid #5a1726;background:#0b0b0b;padding:24px 12px;color:#
         </div>
 
         <div class="busca-cidades">
-            <div><label for="filtroEstado">Estado</label><select id="filtroEstado"><option value="">Todos os estados</option></select></div>
+            <div><label for="filtroEstado">Estado</label><select id="filtroEstado"><option value="">Selecione seu estado</option></select></div>
             <div><label for="filtroCidade">Cidade</label><select id="filtroCidade"><option value="">Todas as cidades</option></select></div>
             <div><label for="pesquisaEstabelecimento">Nome do estabelecimento</label><input id="pesquisaEstabelecimento" type="search" placeholder="Ex.: bar, balada, restaurante"></div>
             <button id="buscarEstabelecimentos" type="button">Pesquisar</button>
@@ -769,10 +769,11 @@ async function carregarEstabelecimentos() {
     const estadoFiltro = document.getElementById("filtroEstado")?.value || "";
     const cidadeFiltro = document.getElementById("filtroCidade")?.value || "";
     const termoFiltro = (document.getElementById("pesquisaEstabelecimento")?.value || "").trim();
+    if (!estadoFiltro) { estabelecimentosVisiveis=[]; mensagem.textContent="Selecione seu estado para ver somente os estabelecimentos da sua região."; return; }
 
     let consultaEstabelecimentos = supabaseClient
         .from("estabelecimentos_publicos")
-        .select("id,nome,endereco,telefone,horario_funcionamento,cidade,estado,ativo,criado_em,latitude,longitude,cadastro_informativo,fonte_url,fonte_consultada_em");
+        .select("id,nome,endereco,telefone,horario_funcionamento,cidade,estado,ativo,criado_em,latitude,longitude,cadastro_informativo,cadastro_regional_gratuito,adequado_todas_idades,fonte_url,fonte_consultada_em");
     if (estadoFiltro) consultaEstabelecimentos = consultaEstabelecimentos.eq("estado", estadoFiltro);
     if (cidadeFiltro) consultaEstabelecimentos = consultaEstabelecimentos.eq("cidade", cidadeFiltro);
     if (termoFiltro) consultaEstabelecimentos = consultaEstabelecimentos.ilike("nome", "%" + termoFiltro + "%");
@@ -810,6 +811,7 @@ async function carregarEstabelecimentos() {
 
         const titulo = document.createElement("h3");
         titulo.textContent = item.nome || "Sem nome";
+        if(item.cadastro_regional_gratuito){const selo=document.createElement("span");selo.className="tag-gratuito-regional";selo.textContent="Cadastro gratuito regional";titulo.append(" ",selo);}
 
         const endereco = document.createElement("p");
         endereco.textContent =
@@ -1478,7 +1480,10 @@ async function carregarCatalogoCidades() {
         }
     }
 
+    const estadoSalvo=localStorage.getItem("nightlife_estado_preferido");
+    if(estadoSalvo&&Object.prototype.hasOwnProperty.call(nomesEstados,estadoSalvo)){estadoSelect.value=estadoSalvo;await atualizarCidades();}
     estadoSelect.addEventListener("change", async () => {
+        if(estadoSelect.value)localStorage.setItem("nightlife_estado_preferido",estadoSelect.value);else localStorage.removeItem("nightlife_estado_preferido");
         await atualizarCidades();
         carregarEstabelecimentos().then(carregarEventos);
     });

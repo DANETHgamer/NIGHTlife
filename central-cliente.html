@@ -40,6 +40,13 @@ footer{text-align:center;padding:24px;color:#888;border-top:1px solid #333;font-
 <nav class="menu-flutuante" aria-label="Menu principal"><button class="menu-abrir" id="menuAbrir" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button><div class="menu-links" id="menuLinks"><a href="index.html">Início / Área do cliente</a><a href="cadastro.html">Cadastrar estabelecimento</a></div></nav>
 <main>
 <h1>Como podemos ajudar?</h1>
+<section class="card">
+<h2>📲 Compartilhe o NIGHTlife</h2>
+<p>Convide amigos e familiares para conhecer o NIGHTlife. O mesmo endereço abre o site e permite instalar o aplicativo no celular.</p>
+<div class="contato"><button class="botao" id="compartilharNightlife" type="button">↗ Compartilhar site e app</button></div>
+<p class="detalhe">https://danethgamer.github.io/NIGHTlife/</p>
+</section>
+
 <p class="intro">Precisa de ajuda com o NIGHTlife, encontrou algum problema ou quer falar com a nossa equipe? Entre em contato por um dos canais abaixo. Será um prazer atender você.</p>
 <section class="card">
 <h2>💬 Atendimento pelo WhatsApp</h2>
@@ -59,6 +66,17 @@ footer{text-align:center;padding:24px;color:#888;border-top:1px solid #333;font-
 </section>
 </main>
 <footer>NIGHTlife © 2026 — SUA CIDADE. SUA NOITE. SEU ROLÊ.</footer>
+<script>
+const compartilhar=document.getElementById("compartilharNightlife");
+compartilhar?.addEventListener("click",async()=>{
+ const dados={title:"NIGHTlife",text:"Conheça o site e o aplicativo NIGHTlife. O mesmo endereço permite acessar e instalar o app!",url:"https://danethgamer.github.io/NIGHTlife/"};
+ try{
+  if(navigator.share){await navigator.share(dados);}
+  else if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(dados.url);alert("Endereço do NIGHTlife copiado!");}
+  else{window.prompt("Copie o endereço do NIGHTlife:",dados.url);}
+ }catch(erro){if(erro.name!=="AbortError")window.prompt("Copie o endereço do NIGHTlife:",dados.url);}
+});
+</script>
 <script>
 const abrir=document.getElementById("menuAbrir"),links=document.getElementById("menuLinks");
 abrir.addEventListener("click",()=>{const ativo=links.classList.toggle("aberto");abrir.setAttribute("aria-expanded",String(ativo));});

@@ -25,7 +25,7 @@ USING (ativo IS TRUE AND visivel_publico IS TRUE AND (
 GRANT SELECT (id,nome,endereco,telefone,horario_funcionamento,tipo,cidade,estado,ativo,criado_em,latitude,longitude,cadastro_informativo,cadastro_regional_gratuito,adequado_todas_idades,fonte_url,fonte_consultada_em) ON public.estabelecimentos TO anon;
 
 CREATE OR REPLACE VIEW public.estabelecimentos_publicos WITH (security_barrier=true,security_invoker=true) AS
-SELECT id,nome,endereco,telefone,horario_funcionamento,tipo,cidade,estado,ativo,criado_em,latitude,longitude,cadastro_informativo,cadastro_regional_gratuito,adequado_todas_idades,fonte_url,fonte_consultada_em
+SELECT id,nome,endereco,telefone,horario_funcionamento,tipo,cidade,estado,ativo,criado_em,latitude,longitude,cadastro_informativo,fonte_url,fonte_consultada_em,cadastro_regional_gratuito,adequado_todas_idades
 FROM public.estabelecimentos;
 GRANT SELECT ON public.estabelecimentos_publicos TO anon,authenticated;
 

@@ -102,7 +102,7 @@ CREATE TRIGGER nightlife_limite_fotos_cadastro_gratuito BEFORE INSERT ON public.
 CREATE OR REPLACE FUNCTION public.nightlife_alterar_status_estabelecimento_regional(
  p_estabelecimento_id uuid,p_ativo boolean
 ) RETURNS void
-LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $function$
 DECLARE v_estado text;v_regional boolean;v_total integer;
 BEGIN
  IF NOT public.nightlife_admin_regional_tem_acesso(p_estabelecimento_id) THEN

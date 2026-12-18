@@ -136,9 +136,9 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.nightlife_criar_estabelecimento_regional_gratuito(text,text,text,text,text,text,numeric,numeric) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.nightlife_listar_cadastros_gratuitos_regionais() FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.nightlife_excluir_cadastro_gratuito_regional(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.nightlife_criar_estabelecimento_regional_gratuito(text,text,text,text,text,text,numeric,numeric) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.nightlife_listar_cadastros_gratuitos_regionais() FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.nightlife_excluir_cadastro_gratuito_regional(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.nightlife_criar_estabelecimento_regional_gratuito(text,text,text,text,text,text,numeric,numeric) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.nightlife_listar_cadastros_gratuitos_regionais() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.nightlife_excluir_cadastro_gratuito_regional(uuid) TO authenticated;

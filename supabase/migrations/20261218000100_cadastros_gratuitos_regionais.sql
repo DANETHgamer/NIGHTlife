@@ -134,7 +134,7 @@ BEGIN
  END IF;
  UPDATE public.estabelecimentos SET ativo=p_ativo WHERE id=p_estabelecimento_id;
 END;
-$;
+$function$;
 
 REVOKE ALL ON FUNCTION public.nightlife_criar_estabelecimento_regional_gratuito(text,text,text,text,text,text,numeric,numeric) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.nightlife_listar_cadastros_gratuitos_regionais() FROM PUBLIC;

@@ -773,7 +773,7 @@ async function carregarEstabelecimentos() {
 
     let consultaEstabelecimentos = supabaseClient
         .from("estabelecimentos_publicos")
-        .select("id,nome,endereco,telefone,horario_funcionamento,cidade,estado,ativo,criado_em,latitude,longitude,cadastro_informativo,cadastro_regional_gratuito,adequado_todas_idades,fonte_url,fonte_consultada_em");
+        .select("id,nome,endereco,telefone,whatsapp,horario_funcionamento,cidade,estado,ativo,criado_em,latitude,longitude,cadastro_informativo,cadastro_regional_gratuito,adequado_todas_idades,fonte_url,fonte_consultada_em");
     if (estadoFiltro) consultaEstabelecimentos = consultaEstabelecimentos.eq("estado", estadoFiltro);
     if (cidadeFiltro) consultaEstabelecimentos = consultaEstabelecimentos.eq("cidade", cidadeFiltro);
     if (termoFiltro) consultaEstabelecimentos = consultaEstabelecimentos.ilike("nome", "%" + termoFiltro + "%");
@@ -820,6 +820,8 @@ async function carregarEstabelecimentos() {
         const telefone = document.createElement("p");
         telefone.textContent =
             "Telefone: " + (item.telefone || "Não informado");
+        const whatsappInfo=document.createElement("p");
+        whatsappInfo.textContent="WhatsApp: "+(item.whatsapp||"Não informado");
 
         const horario = document.createElement("p");
         horario.textContent =
@@ -830,7 +832,7 @@ async function carregarEstabelecimentos() {
         statusFuncionamento.dataset.horario = item.horario_funcionamento || "";
         atualizarStatusFuncionamento(statusFuncionamento);
 
-        card.append(titulo, endereco, telefone, horario, statusFuncionamento);
+        card.append(titulo, endereco, telefone, whatsappInfo, horario, statusFuncionamento);
 
         if (item.cadastro_informativo) {
             const avisoInformativo = document.createElement("p");
@@ -905,7 +907,7 @@ async function carregarEstabelecimentos() {
         card.appendChild(areaVisita);
         }
         const acoesLocal=document.createElement("div");acoesLocal.className="acoes";
-        let tel=(item.telefone||"").replace(/\D/g,"");if(tel&&tel.length<=11)tel="55"+tel;
+        let tel=(item.whatsapp||"").replace(/\D/g,"");if(tel&&tel.length<=11)tel="55"+tel;
         if(tel){const w=document.createElement("a");w.className="botao";w.href="https://wa.me/"+tel;w.target="_blank";w.rel="noopener";w.textContent="Chamar no WhatsApp";w.addEventListener("click",()=>{if(!item.cadastro_informativo)registrarInteracao(item.id,"whatsapp");});acoesLocal.appendChild(w);}
         if(item.endereco){
             const r=document.createElement("a");

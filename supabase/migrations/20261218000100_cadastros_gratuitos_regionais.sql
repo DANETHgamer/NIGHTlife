@@ -53,6 +53,7 @@ BEGIN
  IF cardinality(v_cidades)>0 AND NOT EXISTS(SELECT 1 FROM unnest(v_cidades) c WHERE lower(trim(c))=lower(trim(p_cidade))) THEN RAISE EXCEPTION 'Cidade fora da sua autorização regional.'; END IF;
  IF p_tipo IS NULL OR p_tipo NOT IN ('Restaurante familiar','Cafeteria','Lanchonete','Sorveteria','Padaria','Parque','Museu','Centro cultural','Shopping','Livraria','Centro esportivo','Praça') THEN RAISE EXCEPTION 'Categoria não permitida para o catálogo de todas as idades.'; END IF;
  IF (p_latitude IS NULL) <> (p_longitude IS NULL) THEN RAISE EXCEPTION 'Latitude e longitude devem ser informadas juntas.'; END IF;
+ IF p_latitude IS NOT NULL AND (p_latitude < -90 OR p_latitude > 90 OR p_longitude < -180 OR p_longitude > 180) THEN RAISE EXCEPTION 'Coordenadas fora dos limites válidos.'; END IF;
  SELECT count(*) INTO v_total FROM public.estabelecimentos WHERE usuario_id=auth.uid() AND estado=v_estado AND cadastro_regional_gratuito IS TRUE AND ativo IS TRUE;
  IF v_total>=25 THEN RAISE EXCEPTION 'Limite de 25 cadastros gratuitos ativos. Exclua um para liberar uma vaga.'; END IF;
  INSERT INTO public.estabelecimentos(nome,tipo,endereco,telefone,horario_funcionamento,cidade,estado,latitude,longitude,usuario_id,status_plano,mensalidade,teste_termina_em,vencimento_em,tolerancia_ate,cadastro_informativo,cadastro_regional_gratuito,adequado_todas_idades,ativo,visivel_publico)

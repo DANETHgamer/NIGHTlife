@@ -24,6 +24,16 @@ USING (ativo IS TRUE AND visivel_publico IS TRUE AND (
 ));
 GRANT SELECT (id,nome,endereco,telefone,horario_funcionamento,tipo,cidade,estado,ativo,criado_em,latitude,longitude,cadastro_informativo,cadastro_regional_gratuito,adequado_todas_idades,fonte_url,fonte_consultada_em) ON public.estabelecimentos TO anon;
 
+-- Sessões autenticadas também podem ler somente os registros já publicados.
+-- A política administrativa existente continua preservando o acesso interno autorizado.
+DROP POLICY IF EXISTS "Usuarios autenticados leem estabelecimentos publicados" ON public.estabelecimentos;
+CREATE POLICY "Usuarios autenticados leem estabelecimentos publicados" ON public.estabelecimentos FOR SELECT TO authenticated
+USING (ativo IS TRUE AND visivel_publico IS TRUE AND (
+ (cadastro_informativo IS TRUE AND status_plano='informativo')
+ OR (cadastro_informativo IS FALSE AND status_plano IN ('teste','ativo','tolerancia'))
+ OR (cadastro_regional_gratuito IS TRUE AND adequado_todas_idades IS TRUE AND status_plano='informativo')
+));
+
 CREATE OR REPLACE VIEW public.estabelecimentos_publicos WITH (security_barrier=true,security_invoker=true) AS
 SELECT id,nome,endereco,telefone,horario_funcionamento,tipo,cidade,estado,ativo,criado_em,latitude,longitude,cadastro_informativo,fonte_url,fonte_consultada_em,cadastro_regional_gratuito,adequado_todas_idades
 FROM public.estabelecimentos;

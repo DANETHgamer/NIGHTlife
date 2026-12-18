@@ -43,9 +43,11 @@ main{max-width:1100px;margin:auto;padding:24px 16px 50px}h1,h2,h3{font-family:Os
 <label for="gNome">Nome do estabelecimento</label><input id="gNome" maxlength="120" required>
 <label for="gTipo">Categoria (somente locais apropriados para todas as idades)</label><select id="gTipo" required><option value="">Selecione</option><option>Restaurante familiar</option><option>Cafeteria</option><option>Lanchonete</option><option>Sorveteria</option><option>Padaria</option><option>Parque</option><option>Museu</option><option>Centro cultural</option><option>Shopping</option><option>Livraria</option><option>Centro esportivo</option><option>Praça</option></select>
 <div class="grid"><div><label for="gCidade">Cidade</label><input id="gCidade" maxlength="100" required></div><div><label for="gTelefone">Telefone</label><input id="gTelefone" maxlength="40" placeholder="(47) 99999-9999"></div></div>
-<label for="gEndereco">Endereço completo</label><input id="gEndereco" maxlength="250" required>
+<div class="grid"><div><label for="gRua">Nome da rua / avenida</label><input id="gRua" maxlength="180" placeholder="Ex.: Rua das Flores" required></div><div><label for="gNumero">Número do local</label><input id="gNumero" maxlength="20" placeholder="Ex.: 123 ou S/N" required></div></div>
+<label for="gCep">CEP</label><input id="gCep" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="00000-000" required>
+<div class="muted" style="margin:8px 0">A cidade informada acima completa o endereço.</div>
+<button id="marcarLocalizacao" type="button" class="secundario">📍 Marcar localização pelo GPS</button><p id="localizacaoMensagem" class="muted" role="status">Opcional: use o GPS estando no estabelecimento.</p>
 <label for="gHorario">Horário de funcionamento</label><input id="gHorario" maxlength="250" placeholder="Ex.: segunda a sábado, 8h às 18h">
-<div class="grid"><div><label for="gLatitude">Latitude (opcional)</label><input id="gLatitude" type="number" min="-90" max="90" step="any"></div><div><label for="gLongitude">Longitude (opcional)</label><input id="gLongitude" type="number" min="-180" max="180" step="any"></div></div>
 <label for="gFotos">Fotos do local (máximo 6, até 5 MB cada)</label><input id="gFotos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
 <p class="muted">O estado será definido pela região vinculada à sua conta. As fotos serão exibidas no aplicativo.</p>
 <button id="salvarGratuito" type="submit">Cadastrar e publicar gratuitamente</button><p id="gratuitoMensagem" role="status"></p>
@@ -117,14 +119,26 @@ async function carregarCadastrosGratuitos(){
   });linha.append(info,excluir);area.append(linha);
  }
 }
+let localizacaoGratuito=null;
+el("marcarLocalizacao").addEventListener("click",()=>{
+ const status=el("localizacaoMensagem");
+ if(!navigator.geolocation){status.textContent="Este navegador não oferece acesso ao GPS.";return;}
+ status.textContent="Obtendo localização... permita o acesso quando o navegador solicitar.";
+ navigator.geolocation.getCurrentPosition(pos=>{
+  localizacaoGratuito={latitude:pos.coords.latitude,longitude:pos.coords.longitude};
+  status.textContent="Localização marcada com sucesso.";
+ },err=>{
+  status.textContent=err.code===1?"Permissão de localização negada. Você pode cadastrar sem o GPS.":"Não foi possível obter a localização. Tente novamente ou cadastre sem o GPS.";
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+});
 el("formGratuito").addEventListener("submit",async ev=>{
  ev.preventDefault();const files=Array.from(el("gFotos").files||[]);
  if(files.length>6){mensagemGratuito("Escolha no máximo 6 fotos.");return;}
  if(files.some(f=>!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>5*1024*1024)){mensagemGratuito("Cada foto deve ser JPG, PNG ou WEBP e ter até 5 MB.");return;}
- const lat=el("gLatitude").value.trim(),lon=el("gLongitude").value.trim();
- if(Boolean(lat)!==Boolean(lon)){mensagemGratuito("Informe latitude e longitude juntas, ou deixe as duas vazias.");return;}
+ const cep=el("gCep").value.trim();
+ const endereco=[el("gRua").value.trim(),el("gNumero").value.trim(),"CEP "+cep].join(", ");
  const btn=el("salvarGratuito");btn.disabled=true;mensagemGratuito("Cadastrando...");
- const res=await db.rpc("nightlife_criar_estabelecimento_regional_gratuito",{p_nome:el("gNome").value.trim(),p_tipo:el("gTipo").value,p_endereco:el("gEndereco").value.trim(),p_telefone:el("gTelefone").value.trim()||null,p_horario:el("gHorario").value.trim()||null,p_cidade:el("gCidade").value.trim(),p_latitude:lat?Number(lat):null,p_longitude:lon?Number(lon):null});
+ const res=await db.rpc("nightlife_criar_estabelecimento_regional_gratuito",{p_nome:el("gNome").value.trim(),p_tipo:el("gTipo").value,p_endereco:endereco,p_telefone:el("gTelefone").value.trim()||null,p_horario:el("gHorario").value.trim()||null,p_cidade:el("gCidade").value.trim(),p_latitude:localizacaoGratuito?localizacaoGratuito.latitude:null,p_longitude:localizacaoGratuito?localizacaoGratuito.longitude:null});
  if(res.error){mensagemGratuito(res.error.message);btn.disabled=false;return;}
  const id=res.data;let falhas=[];
  for(const file of files){const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";const path=usuarioAutenticadoId+"/"+id+"/"+crypto.randomUUID()+"."+ext;
@@ -133,7 +147,7 @@ el("formGratuito").addEventListener("submit",async ev=>{
   const reg=await db.from("fotos_estabelecimentos_nightlife").insert({estabelecimento_id:id,caminho:path,legenda:null});
   if(reg.error){await db.storage.from("nightlife-estabelecimentos").remove([path]);falhas.push(file.name+": "+reg.error.message);}
  }
- el("formGratuito").reset();mensagemGratuito(falhas.length?"Cadastro publicado; falha em algumas fotos: "+falhas.join(" | "):"Estabelecimento publicado gratuitamente no catálogo regional.");
+ el("formGratuito").reset();localizacaoGratuito=null;el("localizacaoMensagem").textContent="Opcional: use o GPS estando no estabelecimento.";mensagemGratuito(falhas.length?"Cadastro publicado; falha em algumas fotos: "+falhas.join(" | "):"Estabelecimento publicado gratuitamente no catálogo regional.");
  await carregarCadastrosGratuitos();await carregar();
 });
 

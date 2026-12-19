@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "nightlife-shell-v2";
+const CACHE_NAME = "nightlife-shell-v3";
 const SCOPE_URL = new URL(self.registration.scope);
 const SHELL_URLS = [
   new URL("index.html", SCOPE_URL).href,

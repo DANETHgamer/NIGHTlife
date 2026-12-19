@@ -252,6 +252,7 @@ main {
 .card p::first-letter { color: var(--vermelho); }
 
 .status-funcionamento{display:inline-block;width:max-content;max-width:100%;padding:6px 10px;border:1px solid #555;border-radius:999px;font-size:13px!important;font-weight:700}.status-funcionamento::first-letter{color:inherit!important}.status-aberto{color:#b8ffd0!important;border-color:#278249;background:#102419}.status-fechado{color:#ffc1c8!important;border-color:#8e3341;background:#2a1115}.status-incerto{color:#e0d8bd!important;border-color:#665c3d;background:#211e15}
+.card.estabelecimento-aberto{border:2px solid #278249!important;background:linear-gradient(145deg,#102419 0%,#111 68%)!important;box-shadow:0 0 14px #27824955!important}.card.estabelecimento-aberto h3{color:#b8ffd0!important}
 
 .oferta {
     margin-top: 15px;
@@ -783,6 +784,8 @@ function atualizarStatusFuncionamento(elemento) {
     elemento.className = "status-funcionamento " + (aberto === true ? "status-aberto" : aberto === false ? "status-fechado" : "status-incerto");
     elemento.textContent = aberto === true ? "Aberto agora" : aberto === false ? "Fechado agora" : "Consulte o horário";
     elemento.title = "Estimativa com base no horário informado e na hora local do seu aparelho.";
+    const card = elemento.closest(".card");
+    if (card) card.classList.toggle("estabelecimento-aberto", aberto === true);
 }
 
 function gerarQrInstalacaoApp() {

@@ -41,6 +41,26 @@ dialog.nl-editor::backdrop{background:#000c}
 <section id="page-planos" class="section"><div class="sectionhead"><div><h2>Planos e cobranças</h2><p>Informações do modelo de assinatura e ações de renovação dos estabelecimentos.</p></div></div><div class="stats"><div class="stat"><label>Preço mensal</label><strong>R$ 9,99</strong><small>Por estabelecimento</small></div><div class="stat"><label>Teste grátis</label><strong>30 dias</strong><small>Inicial</small></div><div class="stat"><label>Tolerância</label><strong>2 dias</strong><small>Após vencimento</small></div><div class="stat"><label>Após tolerância</label><strong>Cancelamento</strong><small>Conforme configuração atual</small></div></div><div class="panel"><h3>Renovar plano</h3><p>Para registrar Pix recebido e renovar um estabelecimento, encontre-o na lista de estabelecimentos e use o botão “Confirmar Pix e renovar”. Confirme apenas depois que o dinheiro estiver na sua conta.</p><button data-go="estabelecimentos" type="button">Abrir estabelecimentos</button></div></section>
 <section id="page-pix" class="section"><div class="sectionhead"><div><h2>Minha chave Pix</h2><p>Configuração financeira privada do Administrador Supremo.</p></div></div><div class="panel" style="max-width:700px"><h3>Chave Pix para recebimentos</h3><label for="pixKey">Chave Pix</label><input id="pixKey" maxlength="200" placeholder="Digite sua chave Pix"><button id="savePix" type="button">Salvar chave Pix</button><p id="pixMessage" class="message" role="status"></p><p class="notice">Esta chave é mantida em configuração protegida. O acesso e a alteração dependem das permissões do Supabase.</p></div></section>
 </div></main></div>
+
+<dialog id="freeEditorDialog" class="nl-editor">
+  <h2 style="font:700 24px Oswald;margin:0 0 8px">Editar estabelecimento gratuito</h2>
+  <p class="notice">Atualize os dados e as fotos do estabelecimento. As alterações serão salvas no cadastro selecionado.</p>
+  <form id="freeEditorForm">
+    <label for="feNome">Nome do estabelecimento</label><input id="feNome" maxlength="120" required>
+    <label for="feTipo">Categoria</label><select id="feTipo" required>
+      <option>Restaurante familiar</option><option>Cafeteria</option><option>Lanchonete</option><option>Sorveteria</option><option>Padaria</option><option>Parque</option><option>Museu</option><option>Centro cultural</option><option>Shopping</option><option>Livraria</option><option>Centro esportivo</option><option>Praça</option>
+    </select>
+    <label for="feEndereco">Endereço</label><input id="feEndereco" maxlength="220" required>
+    <label for="feCidade">Cidade</label><input id="feCidade" maxlength="100" required>
+    <label for="feTelefone">Telefone</label><input id="feTelefone" maxlength="40">
+    <label for="feWhatsapp">WhatsApp</label><input id="feWhatsapp" maxlength="40">
+    <label for="feHorario">Horário de funcionamento</label><input id="feHorario" maxlength="250">
+    <label>Fotos atuais</label><div id="feFotosAtuais" class="nl-fotos"></div>
+    <label for="feNovasFotos">Adicionar fotos (máximo de 6 no total, até 5 MB cada)</label><input id="feNovasFotos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+    <p id="feMensagem" class="message" role="status"></p>
+    <div class="actions"><button id="feSalvar" type="submit">Salvar alterações</button><button id="feCancelar" class="secondary" type="button">Cancelar</button></div>
+  </form>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="document.getElementById(\'loading\').textContent=\'Falha ao carregar o serviço de autenticação. Atualize a página ou tente novamente.\'"></script><script>
 "use strict";
 try {

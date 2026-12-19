@@ -914,7 +914,23 @@ async function carregarEstabelecimentos() {
                 img.src = supabaseClient.storage.from("nightlife-estabelecimentos").getPublicUrl(foto.caminho).data.publicUrl;
                 img.alt = foto.legenda || ("Foto de " + (item.nome || "estabelecimento"));
                 img.loading = "lazy";
-                img.title = foto.legenda || "";
+                img.title = foto.legenda || "Toque para ampliar";
+                img.tabIndex = 0;
+                img.setAttribute("role", "button");
+                img.setAttribute("aria-label", "Ampliar foto " + (indiceFoto + 1) + " de " + fotosPublicadas.length);
+                img.addEventListener("click", () => {
+                    const imagens = Array.from(galeria.querySelectorAll("img")).map(fotoEl => ({
+                        src: fotoEl.src,
+                        alt: fotoEl.alt
+                    }));
+                    abrirGaleriaNightlife(imagens, indiceFoto);
+                });
+                img.addEventListener("keydown", evento => {
+                    if (evento.key === "Enter" || evento.key === " ") {
+                        evento.preventDefault();
+                        img.click();
+                    }
+                });
                 galeria.appendChild(img);
             });
             card.appendChild(galeria);

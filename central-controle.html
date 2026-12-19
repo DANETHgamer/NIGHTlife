@@ -13,6 +13,16 @@ header{padding:22px;display:flex;justify-content:space-between;align-items:cente
 button,a.btn{border:1px solid #ff526b;border-radius:8px;padding:11px 15px;background:linear-gradient(135deg,#ff1738,#a80020);color:white;font-weight:bold;cursor:pointer;text-decoration:none}
 main{max-width:1100px;margin:auto;padding:24px 16px 50px}h1,h2,h3{font-family:Oswald,sans-serif}h1{font-size:30px;margin:0 0 6px}h2{border-left:4px solid #ff1738;padding-left:12px}.sub{color:#aaa;margin-top:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:20px 0}.card{background:#151515;border:1px solid #383838;border-top:2px solid #ff1738;border-radius:12px;padding:18px;margin:16px 0;box-shadow:0 8px 24px #0008}.numero{font:800 32px Orbitron,sans-serif;color:#ff526b}.muted{color:#aaa}.linha{padding:14px 0;border-bottom:1px solid #333;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}.linha:last-child{border-bottom:0}.linha strong{display:block;font-size:17px}.tag{color:#ff7184;font-weight:bold}.aviso{padding:13px;border-left:3px solid #ff1738;background:#211216;border-radius:7px;line-height:1.5}#conteudo{display:none}#mensagem{overflow-wrap:anywhere;color:#ffb7c1}.acoes{display:flex;gap:8px;flex-wrap:wrap}.sec{background:#292929;border-color:#555}.rodape{text-align:center;color:#777;font-size:12px;padding:25px}
+dialog.nl-editor{width:min(680px,calc(100% - 24px));max-height:90vh;overflow:auto;background:#111;color:#eee;border:1px solid #ff526b;border-radius:14px;padding:22px;box-shadow:0 20px 70px #000b}
+dialog.nl-editor::backdrop{background:#000c}
+.nl-editor label{display:block;color:#bbb;font-size:13px;margin:12px 0 5px}
+.nl-editor input,.nl-editor select{width:100%;padding:11px;background:#080808;color:#eee;border:1px solid #444;border-radius:8px}
+.nl-fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:12px 0}
+.nl-foto{background:#191919;border:1px solid #383838;border-radius:9px;padding:7px}
+.nl-foto img{width:100%;height:85px;object-fit:cover;border-radius:6px}
+.nl-foto button{width:100%;margin-top:6px;padding:7px;background:#52202a}
+.nl-editor-acoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -53,7 +63,23 @@ main{max-width:1100px;margin:auto;padding:24px 16px 50px}h1,h2,h3{font-family:Os
 <button id="salvarGratuito" type="submit">Cadastrar e publicar gratuitamente</button><p id="gratuitoMensagem" role="status"></p>
 </form><div id="listaGratuitos"></div>
 </section>
-<div class="card"><h2>Estabelecimentos da região</h2><p id="mensagem">Carregando...</p><div id="lista"></div></div>
+<dialog id="editorGratuitoDialog" class="nl-editor">
+ <form id="editorGratuitoForm">
+  <h2>Editar estabelecimento gratuito</h2>
+  <label for="egNome">Nome</label><input id="egNome" maxlength="120" required>
+  <label for="egTipo">Categoria</label><select id="egTipo" required><option>Restaurante familiar</option><option>Cafeteria</option><option>Lanchonete</option><option>Sorveteria</option><option>Padaria</option><option>Parque</option><option>Museu</option><option>Centro cultural</option><option>Shopping</option><option>Livraria</option><option>Centro esportivo</option><option>Praça</option></select>
+  <label for="egEndereco">Endereço completo</label><input id="egEndereco" maxlength="250" required>
+  <label for="egCidade">Cidade</label><input id="egCidade" maxlength="100" required>
+  <label for="egTelefone">Telefone</label><input id="egTelefone" maxlength="40">
+  <label for="egWhatsapp">WhatsApp</label><input id="egWhatsapp" maxlength="40">
+  <label for="egHorario">Horário de funcionamento</label><input id="egHorario" maxlength="250">
+  <label>Fotos atuais (remova as incorretas)</label><div id="egFotosAtuais" class="nl-fotos"></div>
+  <label for="egNovasFotos">Adicionar fotos (máximo 6 no total, até 5 MB cada)</label><input id="egNovasFotos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+  <p id="egMensagem" class="muted" role="status"></p>
+  <div class="nl-editor-acoes"><button type="button" id="egCancelar" class="sec">Cancelar</button><button type="submit" id="egSalvar">Salvar alterações</button></div>
+ </form>
+</dialog>
+<div class="card"><h2>Estabelecimentos da região"</h2><p id="mensagem">Carregando...</p><div id="lista"></div></div>
 </div>
 </main>
 <div class="rodape">NIGHTlife © 2026 — SUA CIDADE. SUA NOITE. SEU ROLÊ.</div>
@@ -83,7 +109,7 @@ async function iniciar(){
 
 function mensagemGratuito(msg){el("gratuitoMensagem").textContent=msg;}
 async function carregarCadastrosGratuitos(){
- const resposta=await db.rpc("nightlife_listar_cadastros_gratuitos_regionais");
+ const resposta=await db.rpc("nightlife_listar_cadastros_gratuitos_regionais_edicao");
  if(resposta.error){mensagemGratuito("Não foi possível carregar os cadastros: "+resposta.error.message);return;}
  const itens=resposta.data||[],total=itens.length;
  el("gratuitosTotal").textContent=total+" / 25";el("gratuitosDisponiveis").textContent=Math.max(0,25-total);el("salvarGratuito").disabled=total>=25;
@@ -94,6 +120,7 @@ async function carregarCadastrosGratuitos(){
   const nome=document.createElement("strong");nome.textContent=item.nome;
   const detalhe=document.createElement("p");detalhe.className="muted";detalhe.textContent=[item.tipo,item.cidade,item.estado,item.endereco,"Telefone: "+(item.telefone||"Não informado"),"WhatsApp: "+(item.whatsapp||"Não informado")].filter(Boolean).join(" • ");
   const fotos=document.createElement("p");fotos.className="muted";fotos.textContent=(item.total_fotos||0)+" de 6 fotos";info.append(nome,detalhe,fotos);
+  const editar=document.createElement("button");editar.className="sec";editar.type="button";editar.textContent="Editar estabelecimento";editar.addEventListener("click",()=>abrirEditorGratuito(item));
   const excluir=document.createElement("button");excluir.className="sec";excluir.type="button";excluir.textContent="Excluir e liberar vaga";
   excluir.addEventListener("click",async()=>{
    if(!confirm("Excluir "+item.nome+" do catálogo e liberar esta vaga gratuita?"))return;excluir.disabled=true;
@@ -116,9 +143,65 @@ async function carregarCadastrosGratuitos(){
     }
    }
    mensagemGratuito("Cadastro removido do catálogo. A vaga gratuita está disponível."+avisoLimpeza);await carregarCadastrosGratuitos();await carregar();
-  });linha.append(info,excluir);area.append(linha);
+  });const acoes=document.createElement("div");acoes.className="acoes";acoes.append(editar,excluir);linha.append(info,acoes);area.append(linha);
  }
 }
+
+let cadastroGratuitoEmEdicao=null;
+let fotosRemoverGratuito=new Set();
+function abrirEditorGratuito(item){
+ cadastroGratuitoEmEdicao=item;fotosRemoverGratuito=new Set();
+ el("egNome").value=item.nome||"";el("egTipo").value=item.tipo||"Restaurante familiar";
+ el("egEndereco").value=item.endereco||"";el("egCidade").value=item.cidade||"";
+ el("egTelefone").value=item.telefone||"";el("egWhatsapp").value=item.whatsapp||"";
+ el("egHorario").value=item.horario_funcionamento||"";el("egNovasFotos").value="";
+ el("egMensagem").textContent="";
+ renderFotosEditorGratuito(item.fotos||[]);
+ el("editorGratuitoDialog").showModal();
+}
+function renderFotosEditorGratuito(fotos){
+ const area=el("egFotosAtuais");area.replaceChildren();
+ const atuais=(fotos||[]).filter(f=>!fotosRemoverGratuito.has(f.id));
+ if(!atuais.length){area.textContent="Nenhuma foto atual.";return;}
+ atuais.forEach(f=>{
+  const box=document.createElement("div");box.className="nl-foto";
+  const img=document.createElement("img");img.src=db.storage.from("nightlife-estabelecimentos").getPublicUrl(f.caminho).data.publicUrl;img.alt=f.legenda||"Foto do estabelecimento";
+  const b=document.createElement("button");b.type="button";b.textContent="Remover foto";
+  b.addEventListener("click",()=>{fotosRemoverGratuito.add(f.id);renderFotosEditorGratuito(fotos)});
+  box.append(img,b);area.append(box);
+ });
+}
+el("egCancelar").addEventListener("click",()=>el("editorGratuitoDialog").close());
+el("editorGratuitoForm").addEventListener("submit",async ev=>{
+ ev.preventDefault();const item=cadastroGratuitoEmEdicao;if(!item)return;
+ const novas=Array.from(el("egNovasFotos").files||[]);
+ const existentes=(item.fotos||[]).filter(f=>!fotosRemoverGratuito.has(f.id));
+ if(existentes.length+novas.length>6){el("egMensagem").textContent="O estabelecimento pode ter no máximo 6 fotos. Remova uma foto atual ou escolha menos arquivos.";return;}
+ if(novas.some(f=>!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>5*1024*1024)){el("egMensagem").textContent="Use fotos JPG, PNG ou WEBP de até 5 MB cada.";return;}
+ const btn=el("egSalvar");btn.disabled=true;el("egMensagem").textContent="Salvando alterações...";
+ const atualizado=await db.rpc("nightlife_atualizar_cadastro_gratuito",{p_estabelecimento_id:item.id,p_nome:el("egNome").value.trim(),p_tipo:el("egTipo").value,p_endereco:el("egEndereco").value.trim(),p_telefone:el("egTelefone").value.trim()||null,p_whatsapp:el("egWhatsapp").value.trim()||null,p_horario:el("egHorario").value.trim()||null,p_cidade:el("egCidade").value.trim()});
+ if(atualizado.error){el("egMensagem").textContent="Não foi possível salvar: "+atualizado.error.message;btn.disabled=false;return;}
+ let falhas=[];
+ for(const f of (item.fotos||[]).filter(x=>fotosRemoverGratuito.has(x.id))){
+  const del=await db.from("fotos_estabelecimentos_nightlife").delete().eq("id",f.id).eq("estabelecimento_id",item.id);
+  if(del.error){falhas.push("Não foi possível remover uma foto: "+del.error.message);continue;}
+  const rm=await db.storage.from("nightlife-estabelecimentos").remove([f.caminho]);
+  if(rm.error)falhas.push("Foto removida do catálogo, mas arquivo pendente: "+rm.error.message);
+ }
+ for(const file of novas){
+  const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+  const path=usuarioAutenticadoId+"/"+item.id+"/"+crypto.randomUUID()+"."+ext;
+  const up=await db.storage.from("nightlife-estabelecimentos").upload(path,file,{contentType:file.type,upsert:false});
+  if(up.error){falhas.push(file.name+": "+up.error.message);continue;}
+  const reg=await db.from("fotos_estabelecimentos_nightlife").insert({estabelecimento_id:item.id,caminho:path,legenda:null});
+  if(reg.error){await db.storage.from("nightlife-estabelecimentos").remove([path]);falhas.push(file.name+": "+reg.error.message);}
+ }
+ el("egMensagem").textContent=falhas.length?"Dados salvos, mas algumas fotos precisam de atenção: "+falhas.join(" | "):"Estabelecimento atualizado com sucesso!";
+ await carregarCadastrosGratuitos();await carregar();
+ btn.disabled=false;
+ if(!falhas.length)el("editorGratuitoDialog").close();
+});
+
 let localizacaoGratuito=null;
 el("marcarLocalizacao").addEventListener("click",()=>{
  const status=el("localizacaoMensagem");

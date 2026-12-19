@@ -765,7 +765,8 @@ function avaliarFuncionamento(horario) {
     }
     if (!encontrouHorario) return null;
     const agora = new Date();
-    const diaAtual = agora.getDay();
+    // A agenda usa segunda=0 até domingo=6; JavaScript usa domingo=0.
+    const diaAtual = (agora.getDay() + 6) % 7;
     const minutoAtual = agora.getHours() * 60 + agora.getMinutes();
     const aberto = agenda[diaAtual].some(faixa =>
         faixa.fecha > faixa.abre

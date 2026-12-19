@@ -487,6 +487,20 @@ input,select,textarea{border-radius:10px!important;border:1px solid #454545!impo
 input:focus,select:focus,textarea:focus{outline:none;border-color:#f0183b!important;box-shadow:0 0 0 3px #f0183b20}
 footer{border-top:1px solid #5a1726;background:#0b0b0b;padding:24px 12px;color:#aaa}
 @media(max-width:600px){header{padding-top:30px}.logo-texto{letter-spacing:-1.5px}.slogan{font-size:14px;letter-spacing:3px}.card{padding:19px}.acoes .botao{width:100%}}
+
+/* Galeria ampliada NIGHTlife */
+.grade-fotos-publicas img{cursor:zoom-in;transition:transform .18s}
+.grade-fotos-publicas img:hover{transform:scale(1.025)}
+.nl-lightbox{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center;padding:62px 18px 24px}
+.nl-lightbox.aberta{display:flex}
+.nl-lightbox img{max-width:min(100%,1100px);max-height:calc(100vh - 110px);object-fit:contain;border-radius:10px;box-shadow:0 12px 50px #000}
+.nl-lightbox button{position:absolute;border:1px solid #ff526b;background:#171717;color:#fff;border-radius:9px;padding:10px 15px;font-size:22px;cursor:pointer}
+.nl-lightbox .fechar{top:14px;right:16px}
+.nl-lightbox .anterior{left:16px;top:50%;transform:translateY(-50%)}
+.nl-lightbox .proxima{right:16px;top:50%;transform:translateY(-50%)}
+.nl-lightbox .contador{position:absolute;top:20px;left:50%;transform:translateX(-50%);color:#eee;font-weight:bold;font-size:14px}
+@media(max-width:600px){.nl-lightbox{padding:70px 8px 22px}.nl-lightbox .anterior{left:8px}.nl-lightbox .proxima{right:8px}.nl-lightbox button{padding:8px 11px}}
+
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -590,6 +604,41 @@ menuAbrir?.addEventListener("click",()=>{const aberto=menuLinks.classList.toggle
 document.addEventListener("click",ev=>{if(!ev.target.closest(".menu-flutuante")){menuLinks?.classList.remove("aberto");menuAbrir?.setAttribute("aria-expanded","false");}});
 async function verificarLinkAdministrador(){const {data:s}=await supabaseClient.auth.getSession();if(!s.session)return;const {data:p}=await supabaseClient.from("perfis").select("tipo").eq("id",s.session.user.id).maybeSingle();if(p?.tipo==="admin")document.getElementById("linkAdminMenu").hidden=false;}
 
+
+
+let galeriaNightlife=[];
+let indiceGaleriaNightlife=0;
+let lightboxNightlife=null;
+function prepararLightboxNightlife(){
+ if(lightboxNightlife)return;
+ const box=document.createElement("div");box.className="nl-lightbox";box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");box.setAttribute("aria-label","Galeria de fotos do estabelecimento");
+ const img=document.createElement("img");img.alt="Foto ampliada do estabelecimento";
+ const contador=document.createElement("div");contador.className="contador";
+ const fechar=document.createElement("button");fechar.type="button";fechar.className="fechar";fechar.textContent="×";fechar.setAttribute("aria-label","Fechar galeria");
+ const anterior=document.createElement("button");anterior.type="button";anterior.className="anterior";anterior.textContent="‹";anterior.setAttribute("aria-label","Foto anterior");
+ const proxima=document.createElement("button");proxima.type="button";proxima.className="proxima";proxima.textContent="›";proxima.setAttribute("aria-label","Próxima foto");
+ box.append(img,contador,fechar,anterior,proxima);document.body.append(box);
+ const fecharBox=()=>{box.classList.remove("aberta");document.body.style.overflow="";};
+ fechar.addEventListener("click",fecharBox);box.addEventListener("click",e=>{if(e.target===box)fecharBox();});
+ anterior.addEventListener("click",()=>moverGaleriaNightlife(-1));proxima.addEventListener("click",()=>moverGaleriaNightlife(1));
+ document.addEventListener("keydown",e=>{if(!box.classList.contains("aberta"))return;if(e.key==="Escape")fecharBox();if(e.key==="ArrowLeft")moverGaleriaNightlife(-1);if(e.key==="ArrowRight")moverGaleriaNightlife(1);});
+ let toqueInicial=null;box.addEventListener("touchstart",e=>{toqueInicial=e.changedTouches[0].clientX;},{passive:true});
+ box.addEventListener("touchend",e=>{if(toqueInicial===null)return;const delta=e.changedTouches[0].clientX-toqueInicial;if(Math.abs(delta)>45)moverGaleriaNightlife(delta>0?-1:1);toqueInicial=null;},{passive:true});
+ lightboxNightlife={box,img,contador,fechar,anterior,proxima}; 
+}
+function atualizarLightboxNightlife(){
+ if(!lightboxNightlife||!galeriaNightlife.length)return;
+ const f=galeriaNightlife[indiceGaleriaNightlife];lightboxNightlife.img.src=f.src;lightboxNightlife.img.alt=f.alt||"Foto do estabelecimento";
+ lightboxNightlife.contador.textContent=(indiceGaleriaNightlife+1)+" / "+galeriaNightlife.length;
+ const varias=galeriaNightlife.length>1;lightboxNightlife.anterior.hidden=!varias;lightboxNightlife.proxima.hidden=!varias;
+}
+function abrirGaleriaNightlife(imagens,indice){
+ galeriaNightlife=imagens;indiceGaleriaNightlife=indice;prepararLightboxNightlife();atualizarLightboxNightlife();
+ lightboxNightlife.box.classList.add("aberta");document.body.style.overflow="hidden";lightboxNightlife.fechar.focus();
+}
+function moverGaleriaNightlife(direcao){
+ if(!galeriaNightlife.length)return;indiceGaleriaNightlife=(indiceGaleriaNightlife+direcao+galeriaNightlife.length)%galeriaNightlife.length;atualizarLightboxNightlife();
+}
 
 let estabelecimentosVisiveis = [];
 let avaliacoesPorEstabelecimento = {};
@@ -860,7 +909,7 @@ async function carregarEstabelecimentos() {
         if (fotosPublicadas.length) {
             const galeria = document.createElement("div");
             galeria.className = "grade-fotos-publicas";
-            fotosPublicadas.forEach(foto => {
+            fotosPublicadas.forEach((foto, indiceFoto) => {
                 const img = document.createElement("img");
                 img.src = supabaseClient.storage.from("nightlife-estabelecimentos").getPublicUrl(foto.caminho).data.publicUrl;
                 img.alt = foto.legenda || ("Foto de " + (item.nome || "estabelecimento"));
